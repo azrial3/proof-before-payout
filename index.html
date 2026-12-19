@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Proof Before Payout</title>
+<meta name="description" content="Sponsor a shelter pet in Malaysia. Your money is released in parts, and only after the shelter shows a photo or receipt.">
+<style>
+/* Design read: a sponsorship app for judges and first time sponsors, in the
+   visual language of a shelter noticeboard and a paper receipt book.
+   ENERGY 2 / RHYTHM 3 / MOTION 1.
+   Reasons, one line each:
+   - Green is the painted gate and banana leaf green of a Malaysian shelter
+     yard, clay red is kept for the one thing that needs attention.
+   - Headings use Georgia, a warm serif already on the device, so the demo
+     works offline and does not sound like a software dashboard.
+   - Real pet photos carry every screen. Captions sit under them the way a
+     rescuer would write a name on a printed photo.
+   - Dashed rules copy a receipt book, because proof and receipts are the
+     product. Cards, badges and pills were removed on purpose. */
+:root{
+  --paper:#f7f3ea; --paper2:#fffdf7; --ink:#23201a; --muted:#5c5546;
+  --green:#1f5c3d; --green-dark:#17452e; --clay:#b23a1f;
+  --line:#ddd2bd; --soft:#efe7d6;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--paper);color:var(--ink);overflow-x:clip;
+  font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  font-size:17px;line-height:1.6}
+::selection{background:#cfe3d4}
+h1,h2,h3,.serif{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;
+  font-weight:700;line-height:1.12;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:clamp(38px,8vw,64px);margin:0 0 16px}
+h2{font-size:clamp(26px,5vw,34px);margin:0 0 12px}
+h3{font-size:21px;margin:0 0 6px}
+p{margin:0 0 14px}
+a{color:var(--green);text-underline-offset:3px}
+a:hover{color:var(--green-dark)}
+button,input,select{font:inherit}
+button,label.btn{cursor:pointer}
+:focus-visible{outline:3px solid var(--clay);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:0;background:var(--ink);color:#fff;padding:10px 16px;z-index:20}
+.skip:focus{left:12px;top:12px;color:#fff}
+header{border-bottom:1px solid var(--line);background:var(--paper)}
+.nav{max-width:1240px;margin:auto;padding:16px 20px 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 22px}
+.logo{font-family:Georgia,serif;font-size:22px;font-weight:700;color:var(--ink);text-decoration:none;margin-right:auto}
+.nav nav{display:flex;flex-wrap:wrap;gap:6px 20px}
+.nav nav a{color:var(--muted);text-decoration:none;font-size:15px;font-weight:600;padding:8px 2px}
+.nav nav a:hover{color:var(--ink);text-decoration:underline}
+.nav nav a.on{color:var(--green);text-decoration:underline;text-decoration-thickness:2px}
+.demo-note{max-width:1240px;margin:auto;padding:0 20px 12px;font-size:13.5px;color:var(--muted)}
+main{max-width:1240px;margin:auto;padding:34px 20px 80px}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14.5px}
+footer .inner{max-width:1240px;margin:auto;padding:26px 20px 44px}
+.lede{font-size:19px;line-height:1.6;max-width:44em}
+.small{font-size:14.5px;color:var(--muted);line-height:1.55}
+.local{font-family:Georgia,serif;font-style:italic;font-size:18px;color:var(--green-dark)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;
+  background:var(--green);color:#fff;border:2px solid var(--green);border-radius:10px;
+  padding:12px 24px;font-size:17px;font-weight:700;text-decoration:none;transition:background .15s}
+.btn:hover{background:var(--green-dark);color:#fff}
+.btn.plain{background:transparent;color:var(--green)}
+.btn.plain:hover{background:var(--soft);color:var(--green-dark)}
+.btn.clay{background:var(--clay);border-color:var(--clay)}
+.btn.clay:hover{background:#8a2e18}
+.btn:disabled{background:#a89e8a;border-color:#a89e8a;cursor:not-allowed}
+.btnrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0}
+/* A printed photo pinned up at the shelter: white border, name underneath. */
+.print{background:var(--paper2);padding:10px 10px 8px;border:1px solid var(--line);
+  box-shadow:0 10px 26px rgba(60,45,20,.14)}
+.print img{display:block;width:100%;height:100%;object-fit:cover}
+.print figcaption{font-family:Georgia,serif;font-style:italic;font-size:15.5px;
+  color:var(--ink);padding:9px 4px 3px;line-height:1.4}
+figure{margin:0}
+.hero{display:grid;gap:30px}
+@media(min-width:860px){.hero{grid-template-columns:1.05fr .95fr;align-items:center}}
+.hero-photos{position:relative;padding-bottom:34px}
+.hero-main{transform:rotate(-1.2deg)}
+.hero-main img{aspect-ratio:4/3.4}
+.hero-main figcaption{padding-right:48%}
+.hero-small{position:absolute;right:0;bottom:0;width:46%;transform:rotate(2deg)}
+.hero-small img{aspect-ratio:4/3}
+@media(max-width:859px){.hero-photos{max-width:520px}}
+section.block{margin-top:64px}
+.split{display:grid;gap:28px}
+@media(min-width:900px){
+  .split{grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+  .split.wide-left{grid-template-columns:1.15fr .85fr}
+  .split.wide-right{grid-template-columns:.85fr 1.15fr}
+  .others-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 44px}
+  .shelter-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 44px}
+  .verify-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+  .verify-grid .field{max-width:none}
+  .tracking-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:44px;align-items:start}
+  .tracking-grid .diary{margin-top:0}
+  .match-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:44px;align-items:start}
+  .match-grid .pair{margin-top:0}
+}
+.rule{border:0;border-top:1px dashed #b7a982;margin:0 0 26px}
+/* The receipt: how the money moves, written like the slip a sponsor keeps. */
+.receipt{background:var(--paper2);border:1px solid var(--line);max-width:720px;
+  padding:26px 26px 18px;box-shadow:0 8px 22px rgba(60,45,20,.08)}
+.receipt h3{font-size:19px;margin-bottom:14px}
+.rline{display:flex;justify-content:space-between;gap:18px;padding:11px 0;
+  border-top:1px dashed #c9bb9c;font-size:16px}
+.rline b{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+@media(max-width:560px){.rline b{white-space:normal}}
+.rline .when{display:block;color:var(--muted);font-size:14px}
+.receipt .total{border-top:2px solid var(--ink);font-weight:700}
+/* Upload: a plain work area, not a decorated drop card. */
+.start{max-width:none}
+.dropzone{border:2px dashed #a99a78;border-radius:10px;padding:22px;background:var(--paper2)}
+.dropzone.over{border-color:var(--green);background:#eef4ec}
+.dropzone img{max-width:100%;max-height:320px;border-radius:6px;display:block}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+label.btn:focus-within{outline:3px solid var(--clay);outline-offset:2px}
+/* Pets who are waiting: a row of prints you can scroll sideways on a phone. */
+.waiting{display:grid;grid-auto-flow:column;grid-auto-columns:min(240px,72vw);max-width:100%;
+  gap:18px;overflow-x:auto;padding:8px 4px 18px;scroll-snap-type:x mandatory}
+.waiting .print{scroll-snap-align:start}
+.waiting img{aspect-ratio:4/3.2;height:auto}
+.waiting a{color:inherit;text-decoration:none;display:block}
+.waiting a:hover figcaption{text-decoration:underline}
+.waiting .risk{font-family:inherit;font-style:normal;font-size:13.5px;color:var(--clay);font-weight:700}
+/* Match screen */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin:24px 0}
+.pair img{aspect-ratio:4/3.6}
+.pair .print:first-child{transform:rotate(-1deg)}
+.pair .print:last-child{transform:rotate(1deg)}
+@media(max-width:560px){.pair{gap:10px}.pair figcaption{font-size:13.5px}}
+.meter{height:8px;background:var(--soft);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:6px 0 4px;max-width:420px}
+.meter i{display:block;height:100%;background:var(--clay)}
+.reasons{margin:12px 0;padding-left:20px;line-height:1.65}
+.others{margin-top:44px}
+.other{display:grid;grid-template-columns:120px 1fr;gap:18px;padding:20px 0;border-top:1px dashed #b7a982;align-items:start}
+.other img{width:120px;height:104px;object-fit:cover;border:1px solid var(--line)}
+@media(max-width:560px){.other{grid-template-columns:92px 1fr}.other img{width:92px;height:84px}}
+/* Sponsor screen */
+.sponsor-top{display:grid;gap:26px}
+@media(min-width:820px){.sponsor-top{grid-template-columns:460px 1fr;align-items:start}}
+.sponsor-top .print img{aspect-ratio:4/3.4}
+.amounts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}
+.amounts button{min-height:52px;border:2px solid var(--line);background:var(--paper2);
+  border-radius:10px;padding:10px 18px;font-size:17px;font-weight:700;color:var(--ink)}
+.amounts button:hover{border-color:var(--green)}
+.amounts button.on{border-color:var(--green);background:#e7f0e8;color:var(--green-dark)}
+.amounts .sug{display:block;font-size:12.5px;font-weight:600;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px dashed #c9bb9c;vertical-align:top}
+th{font-family:Georgia,serif;font-size:16px}
+td.num,th.num{text-align:right;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+.note{background:#eef4ec;border:1px solid #b9d2bf;border-radius:10px;padding:16px 18px;margin:20px 0}
+.warn{background:#fbf0e4;border:1px solid #e3c39a;border-radius:10px;padding:16px 18px;margin:20px 0}
+/* Tracking: a diary of what happened to the money. */
+.diary{margin:26px 0;padding:0;list-style:none;max-width:760px}
+.diary li{padding:18px 0;border-top:1px dashed #b7a982}
+.diary .stamp{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.06em;
+  text-transform:uppercase;padding:2px 8px;border:2px solid currentColor;border-radius:4px;
+  transform:rotate(-1.5deg);margin-bottom:8px}
+.stamp.done{color:var(--green)}
+.stamp.wait{color:var(--clay)}
+.hash{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;
+  background:var(--soft);padding:2px 6px;border-radius:4px;word-break:break-all}
+/* Verify screen: the one place technical words are allowed to live. */
+.field{margin:0 0 16px;max-width:640px}
+.field label{display:block;font-weight:700;margin-bottom:5px}
+.field input,.field select{width:100%;min-height:50px;padding:10px 12px;
+  border:1.5px solid #a99a78;border-radius:8px;background:var(--paper2);color:var(--ink)}
+.verdict{border-radius:10px;padding:18px;margin:20px 0;max-width:700px}
+.verdict.ok{background:#e7f0e8;border:1.5px solid var(--green)}
+.verdict.bad{background:#f9e8e2;border:1.5px solid var(--clay)}
+.verdict h3{margin-bottom:6px}
+.totals{display:flex;flex-wrap:wrap;gap:14px 44px;margin:22px 0}
+.totals div b{font-family:Georgia,serif;font-size:28px;display:block}
+.totals div span{color:var(--muted);font-size:14px}
+.ladder{max-width:none}
+.shelter-pet{display:grid;grid-template-columns:140px 1fr;gap:20px;padding:22px 0;border-top:1px dashed #b7a982}
+.shelter-pet img{width:140px;height:118px;object-fit:cover;border:1px solid var(--line)}
+@media(max-width:560px){.shelter-pet{grid-template-columns:96px 1fr}.shelter-pet img{width:96px;height:88px}}
+@media(min-width:900px){.waiting{grid-auto-flow:row;grid-auto-columns:auto;
+  grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}}
+#test-results{background:#17352a;color:#d8f2e2;padding:18px;border-radius:10px;
+  font-family:ui-monospace,Menlo,monospace;font-size:13.5px;white-space:pre-wrap;display:none;margin-top:30px}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Skip to the main part</a>
+<header>
+  <div class="nav">
+    <a class="logo" href="#home" id="logo">Proof Before Payout</a>
+    <nav aria-label="Main">
+      <a href="#home" data-nav="home">Find a pet</a>
+      <a href="#ledger" data-nav="ledger">Where money went</a>
+      <a href="#verify" data-nav="verify">Check a record</a>
+      <a href="#shelter" data-nav="shelter">For shelters</a>
+    </nav>
+  </div>
+  <p class="demo-note">This is a demo for judges. Payments are simulated in a sandbox, so no real money moves and no card details are asked for.</p>
+</header>
+<main id="app" tabindex="-1"></main>
+<footer><div class="inner">
+  <p>Made for the PetFinder.my AI Fur Good hackathon. The idea is simple: a sponsor's
+  money for a shelter pet is released in parts, and each part needs a photo or a
+  receipt first. In Malay: <em>bukti dulu, baru cair.</em></p>
+  <p>Which pets need help most is estimated by a model we trained ourselves on the
+  official starter dataset (grouped validation by rescuer, AUC 0.7586). Photo matching
+  happens on your own device. In this demo the record checks are computed in your
+  browser and payments are simulated, and the demo says so wherever it matters.</p>
+  <p class="small">The pets in this demo are sample profiles: invented names
+  and stories, with real animal photos used under free licences and credited
+  in PHOTO-CREDITS.md. The animals in the photos are not the named shelter
+  pets. No competition photos or listing text are redistributed.</p>
+</div></footer>
+<script src="photos.js"></script>
+<script>
+/* Product name lives in ONE place. Renaming later = edit this block only. */
+const PRODUCT={name:'Proof Before Payout',short:'Proof Before Payout',
+  mechanism:'money released only after proof',
+  tagline:'Sponsor a shelter pet. Your money waits until the shelter shows proof.'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DATA=null, uploadedURL=null, uploadedFeatures=null, uploadedSampleId=null, matches=[], chosen=null, amount=30;
+let SEED_EVENTS=[]; /* proofs computed at boot, chained */
+const store={get(){try{return JSON.parse(localStorage.getItem('evidenceLockedEvents')||'[]')}catch(e){return[]}},
+             set(v){localStorage.setItem('evidenceLockedEvents',JSON.stringify(v))}};
+
+async function sha256(text){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+
+/* One event log is the single source of truth. Tracking page, public
+   ledger, shelter report and trust ladder are all derived from it.
+   Every event carries a proof hash chained to the previous event.
+   The stored event wording is unchanged from round 2 so old records and
+   their hashes still verify. Plain wording for people is added at display
+   time by plainEvent() below. */
+function canonical(e){return JSON.stringify([e.id,e.ref,e.shelter,e.pet,e.event,
+  Number(e.rm).toFixed(2),e.when,e.prev])}
+async function seal(e){e.proof=await sha256(canonical(e));return e}
+function allEvents(){return [...store.get(),...SEED_EVENTS]}
+const SEED_RAW=[
+ {id:'EV-SEED-01',ref:'SP-SEED-A',shelter:'Shelter A',pet:'Kopi',event:'Sponsorship received into holding account',rm:47.55,when:'2026-12-10',seed:true},
+ {id:'EV-SEED-02',ref:'SP-SEED-A',shelter:'Shelter A',pet:'Kopi',event:'Stage 1 released: food (receipt and photo verified)',rm:-19.02,when:'2026-12-12',seed:true},
+ {id:'EV-SEED-03',ref:'SP-SEED-C',shelter:'Shelter C',pet:'Biscuit',event:'Sponsorship received into holding account',rm:28.13,when:'2026-12-11',seed:true},
+ {id:'EV-SEED-04',ref:'SP-SEED-C',shelter:'Shelter C',pet:'Biscuit',event:'Stage 1 released: food (receipt and photo verified)',rm:-11.25,when:'2026-12-13',seed:true},
+ {id:'EV-SEED-05',ref:'SP-SEED-C',shelter:'Shelter C',pet:'Biscuit',event:'Stage 2 released: neutering (clinic receipt verified)',rm:-8.44,when:'2026-12-15',seed:true},
+ {id:'EV-SEED-06',ref:'SP-SEED-F',shelter:'Shelter F',pet:'Pepper',event:'Adopted: remaining locked funds moved to next most urgent pet',rm:0,when:'2026-12-16',seed:true}];
+async function bootSeed(){let prev='GENESIS';SEED_EVENTS=[];
+  for(const raw of SEED_RAW){const e={...raw,prev};await seal(e);prev=e.proof;SEED_EVENTS.push(e)}}
+
+/* Shelter trust ladder, derived from verified releases in the same log.
+   Consistent evidence raises the level; higher levels release faster.
+   On screen the levels are called New, Proven and Trusted, with the
+   meaning spelled out in plain words next to them. */
+const TRUST=[
+ {level:'New',need:0,speed:'7-day evidence review',stage1:'40% first stage'},
+ {level:'Proven',need:1,speed:'48-hour evidence review',stage1:'40% first stage'},
+ {level:'Trusted',need:2,speed:'24-hour evidence review',stage1:'50% first stage'}];
+function trustOf(shelter,events){
+  const verified=(events||allEvents()).filter(e=>e.shelter===shelter&&e.rm<0&&/verified/.test(e.event)).length;
+  const t=verified>=2?TRUST[2]:verified>=1?TRUST[1]:TRUST[0];
+  return {...t,verified};
+}
+function trustWords(shelter){
+  const t=trustOf(shelter);
+  const meaning={New:'new here, so proof is checked slowly and carefully',
+    Proven:'has shown proof before, so checks are quicker',
+    Trusted:'shows proof reliably, so checks are fastest'}[t.level];
+  return `${esc(shelter)} is ${t.level.toLowerCase()} here. That means it ${meaning}.`;
+}
+
+/* Visual features: 64-bin RGB histogram on a 64x64 canvas.
+   Mirrors src/build_prototype_data.py exactly. Runs client-side, zero server cost.
+   This is the emotional front door, not the claimed uniqueness. */
+function featuresFromImage(img){
+  const c=document.createElement('canvas');c.width=64;c.height=64;
+  const x=c.getContext('2d');x.drawImage(img,0,0,64,64);
+  const d=x.getImageData(0,0,64,64).data,hist=new Array(64).fill(0);
+  for(let i=0;i<d.length;i+=4){hist[(d[i]>>6)*16+(d[i+1]>>6)*4+(d[i+2]>>6)]++}
+  return hist.map(h=>h/(64*64));
+}
+function similarity(a,b){let s=0;for(let i=0;i<64;i++)s+=Math.min(a[i],b[i]);return s}
+function rankMatches(features,excludeId){
+  const t0=performance.now();
+  const scored=DATA.pets.filter(p=>p.id!==excludeId).map(p=>{const sim=similarity(features,p.features);
+    return {...p,sim,score:0.55*sim+0.45*p.urgency}}).sort((a,b)=>b.score-a.score);
+  return {top:scored.slice(0,3),ms:performance.now()-t0};
+}
+
+/* Plain words for people. The stored records keep their round 2 wording;
+   these helpers translate at display time only. */
+function quoteDesc(p){return esc(p.desc.trim().replace(/\.+$/,''))}
+function ageWords(m){return m>=24?`${Math.round(m/12)} years old`:`${m} months old`}
+function plainReason(r){
+  return r
+    .replace('In the highest urgency band of our long-stay model',
+      'Our model thinks this pet is among the most likely to wait a long time')
+    .replace('High long-stay risk in our urgency model',
+      'Our model thinks this pet may wait a long time for a home')
+    .replace('Only one listing photo, easy to overlook',
+      'Only one photo on the listing, so people scroll past')
+    .replace(/^Just (\d+) listing photos$/,'Only $1 photos on the listing')
+    .replace(/^(\d+) months old, past the baby stage adopters queue for$/,
+      '$1 months old, past the baby stage most adopters ask for')
+    .replace('Listed with no adoption fee, care is funded by the rescuer',
+      'No adoption fee. The rescuer pays for care out of pocket')
+    .replace('Cared for by a very small rescuer',
+      'Looked after by a very small rescuer with little spare money');
+}
+function plainEvent(e){
+  const s=e.event;
+  if(/received into holding/.test(s))return{stamp:'Received',cls:'done',
+    title:`Money received for ${e.pet}, and held safely`,
+    body:'It does not go to the shelter all at once. It waits, and parts of it are released as proof comes in.'};
+  if(/Stage 1 released/.test(s))return{stamp:'Proof seen, paid',cls:'done',
+    title:'First part released for food and basic care',
+    body:'The shelter showed a receipt and a photo first. Only then did this part move.'};
+  if(/Stage 2 released/.test(s))return{stamp:'Proof seen, paid',cls:'done',
+    title:'Second part released for neutering',
+    body:'The clinic receipt was checked before this part moved.'};
+  if(/Stage 2 locked/.test(s))return{stamp:'Still waiting',cls:'wait',
+    title:'Second part is waiting for the clinic receipt',
+    body:'Vaccination and neutering money stays held until the shelter shows the clinic receipt.'};
+  if(/Stage 3 locked/.test(s))return{stamp:'Still waiting',cls:'wait',
+    title:'Last part is waiting for a photo update',
+    body:'Vet care and adoption preparation money stays held until the shelter sends a new photo.'};
+  if(/Adopted/.test(s))return{stamp:'Adopted',cls:'done',
+    title:`${e.pet} was adopted`,
+    body:'The money still held moved to the next pet who needs it most.'};
+  return{stamp:'Recorded',cls:'done',title:s,body:''};
+}
+
+function heroPets(){
+  const byName=n=>DATA.pets.find(p=>p.name===n);
+  return [byName('Kopi')||DATA.pets[0], byName('Melur')||DATA.pets[1]];
+}
+function viewHome(){
+  const [a,b]=heroPets();
+  const waiting=[...DATA.pets].sort((x,y)=>y.urgency-x.urgency).slice(0,8);
+  $('#app').innerHTML=`
+  <section class="hero">
+    <div>
+      <h1>Proof Before Payout</h1>
+      <p class="lede">Sponsor a shelter pet in Malaysia, and your money does not
+      disappear into a general fund. It waits. Each part is released only after
+      the shelter shows a photo or a receipt for that pet.</p>
+      <p class="local">Bukti dulu, baru cair. Proof first, then the money moves.</p>
+      <p>Most people who give to shelters worry about one thing: did my money
+      really reach the animal? Here you can watch it move, part by part, and
+      check every record yourself.</p>
+      <div class="btnrow">
+        <a class="btn" href="#start">Start with your pet's photo</a>
+        <a class="btn plain" href="#how">See how the money moves</a>
+      </div>
+      <p class="small">No pet at home? You can still meet the pets below and
+      sponsor one directly.</p>
+    </div>
+    <div class="hero-photos">
+      <figure class="print hero-main">
+        <img src="${a.photo}" alt="${esc(a.name)}, a ${a.type} waiting in ${esc(a.state)}" fetchpriority="high">
+        <figcaption>${esc(a.name)}, ${ageWords(a.ageMonths)}, ${esc(a.state)}.
+        Still waiting for a home.</figcaption>
+      </figure>
+      <figure class="print hero-small">
+        <img src="${b.photo}" alt="${esc(b.name)}, a ${b.type} waiting in ${esc(b.state)}">
+        <figcaption>${esc(b.name)} is waiting too.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="block start" id="start">
+    <hr class="rule">
+    <div class="split">
+    <div>
+    <h2>Start with your own pet</h2>
+    <p class="lede">Show us a photo of your pet, and we will find a shelter pet who looks
+    a bit like yours and has been waiting a long time. People often give more
+    gladly when the animal feels like family.</p>
+    <p>The photo stays on your device. Nothing is uploaded anywhere. Matching
+    compares colours in the two photos, in your browser, in milliseconds, and
+    ranks pets 55 percent by how similar they look and 45 percent by how much
+    they need help. The cutest pet does not automatically win. The pet who may
+    wait longest gets a fair chance too.</p>
+    </div>
+    <div class="dropzone" id="drop">
+      ${uploadedURL?`<img src="${uploadedURL}" alt="The pet photo you chose">
+        <p style="margin-top:12px">That is a lovely pet. Shall we find the
+        shelter pet who looks most like yours?</p>`
+        :`<p><b>Drop a photo of your pet here,</b> or choose one from your device.</p>`}
+      <div class="btnrow">
+        <label class="btn plain">${uploadedURL?'Choose a different photo':'Choose a photo'}
+          <input type="file" accept="image/*" onchange="onUpload(event)"></label>
+        <button class="btn" ${uploadedFeatures?'':'disabled'} onclick="doMatch()">Find a pet who looks like mine</button>
+      </div>
+      <p class="small">No photo handy? <a href="#" onclick="useSample(event)">Use one of ours to try it</a>.
+      You can also <a href="#waiting">meet the waiting pets</a> without a photo.</p>
+      <p class="small" id="upload-status" aria-live="polite"></p>
+    </div>
+    </div>
+  </section>
+
+  <section class="block" id="how">
+    <hr class="rule">
+    <h2>How your money moves</h2>
+    <p class="lede">Say you give RM30 a month for one pet. This is the slip you
+    would keep, and every line on it stays true in the public record.</p>
+    <div class="split wide-left">
+    <div class="receipt" aria-label="Example receipt for a RM30 sponsorship">
+      <h3>Example: RM30 for one pet</h3>
+      <div class="rline"><span>Payment fee, shown openly<span class="when">taken at payment, nothing hidden</span></span><b>RM1.87</b></div>
+      <div class="rline"><span>Held safely for the pet<span class="when">not handed over all at once</span></span><b>RM28.13</b></div>
+      <div class="rline"><span>First part, food and basic care<span class="when">released after a receipt and photo</span></span><b>RM11.25</b></div>
+      <div class="rline"><span>Second part, vaccination and neutering<span class="when">released after the clinic receipt</span></span><b>RM8.44</b></div>
+      <div class="rline"><span>Last part, vet care and getting ready for adoption<span class="when">released after a photo update</span></span><b>RM8.44</b></div>
+      <div class="rline total"><span>If the pet is adopted early</span><b>money moves to the next pet</b></div>
+    </div>
+    <div>
+    <p>If proof never comes, that part of the money never moves. If the pet
+    finds a home early, whatever is still held goes to the next pet who needs
+    it most, and you are told first.</p>
+    <p>Shelters that show proof reliably get checked faster next time, so good
+    shelters are rewarded with speed, not just praise. Holding money in parts
+    also limits harm: the most anyone can take before proof is required is one
+    part, and shelters are verified before payout.</p>
+    <p><a href="#verify">Try changing a record and watch the check catch it</a>.
+    It takes about twenty seconds, and it is the whole idea in your own hands.</p>
+    </div>
+    </div>
+  </section>
+
+  <section class="block" id="waiting">
+    <hr class="rule">
+    <h2>Pets who may wait the longest</h2>
+    <p class="lede">These are sample profiles. Our model
+    worries about these pets most, because pets like them often wait and wait.
+    Tap one to sponsor that pet directly.</p>
+    <div class="waiting">
+      ${waiting.map(p=>`<a href="#sponsor" onclick="choosePet('${p.id}');return false"
+        aria-label="Sponsor ${esc(p.name)} from ${esc(p.state)}">
+        <figure class="print"><img src="${p.photo}" alt="${esc(p.name)}, a ${p.type} in ${esc(p.state)}" loading="lazy">
+        <figcaption>${esc(p.name)}, ${ageWords(p.ageMonths)}<br>${esc(p.state)}<br>
+        <span class="risk">Waiting risk ${Math.round(p.urgency*100)} out of 100</span>
+        </figcaption></figure></a>`).join('')}
+    </div>
+    <p class="small" style="max-width:46em">Why these pets? In the starter data,
+    28 out of every 100 listed pets waited a long time. Pets with no photo at all
+    waited a long time 62 times out of 100. A clear photo and a small, steady
+    sponsor can change that, which is why this app starts with a photo.</p>
+  </section>
+  <div id="test-results" role="status"></div>`;
+  const drop=$('#drop');
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{
+    e.preventDefault();drop.classList.add('over')}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{
+    e.preventDefault();drop.classList.remove('over')}));
+  drop.addEventListener('drop',e=>{
+    const f=e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(f)loadPhotoFile(f);});
+}
+async function loadPhotoFile(f){
+  uploadedSampleId=null;uploadedURL=URL.createObjectURL(f);
+  const img=new Image();await new Promise(r=>{img.onload=r;img.src=uploadedURL});
+  uploadedFeatures=featuresFromImage(img);viewHome();
+  const s=$('#upload-status');
+  if(s)s.textContent='Photo ready. It stayed on your device.';
+  $('#start').scrollIntoView();
+}
+async function onUpload(ev){
+  const f=ev.target.files[0];if(!f)return;
+  await loadPhotoFile(f);
+}
+async function useSample(ev){
+  ev.preventDefault();
+  const sample=DATA.pets.find(p=>p.name==='Bulan')||DATA.pets.find(p=>p.type==='cat')||DATA.pets[0];
+  const blob=await(await fetch(sample.photo)).blob();
+  uploadedSampleId=sample.id;uploadedURL=URL.createObjectURL(blob);
+  const img=new Image();await new Promise(r=>{img.onload=r;img.src=uploadedURL});
+  uploadedFeatures=featuresFromImage(img);viewHome();
+  $('#start').scrollIntoView();
+}
+function doMatch(){
+  const {top,ms}=rankMatches(uploadedFeatures,uploadedSampleId);matches=top;chosen=top[0];
+  window._matchMs=ms;location.hash='match';render();
+}
+function riskBlock(p){
+  return `<p style="margin-bottom:2px"><b>Waiting risk ${Math.round(p.urgency*100)} out of 100.</b>
+  That is our model's best guess that a pet like this waits a long time.
+  It is a guide for where help is needed, not a promise about ${esc(p.name)}.</p>
+  <div class="meter" role="img" aria-label="Waiting risk ${Math.round(p.urgency*100)} out of 100">
+  <i style="width:${p.urgency*100}%"></i></div>`;
+}
+function viewMatch(){
+  if(!matches.length){location.hash='home';return}
+  const p=matches[0],rest=matches.slice(1);
+  $('#app').innerHTML=`
+  <h1>Meet ${esc(p.name)}.</h1>
+  <p class="lede">Of the pets we can show you, ${esc(p.name)} looks most like
+  yours and also needs help soon. The match took
+  ${window._matchMs?window._matchMs.toFixed(0):'a few'} milliseconds on your own
+  device, by comparing colours in the two photos.</p>
+  <div class="match-grid">
+  <div class="pair">
+    <figure class="print"><img src="${uploadedURL}" alt="Your pet">
+      <figcaption>Your pet, safe at home.</figcaption></figure>
+    <figure class="print"><img src="${p.photo}" alt="${esc(p.name)}, a ${p.type} in ${esc(p.state)}">
+      <figcaption>${esc(p.name)}, ${ageWords(p.ageMonths)}, ${esc(p.state)}.
+      About ${Math.round(p.sim*100)} percent similar in colour to your pet.</figcaption></figure>
+  </div>
+  <div>
+  <p class="lede">&ldquo;${quoteDesc(p)}.&rdquo;</p>
+  <p class="small">Sample story for this demo profile. In a live version, this is the shelter's own words.</p>
+  ${riskBlock(p)}
+  <ul class="reasons">${p.reasons.map(r=>`<li>${esc(plainReason(r))}</li>`).join('')}</ul>
+  <p>${trustWords(p.shelter)}</p>
+  <div class="btnrow">
+    <button class="btn clay" onclick="choosePet('${p.id}')">Sponsor ${esc(p.name)} from RM15 a month</button>
+    <a class="btn plain" href="#home">Try a different photo</a>
+  </div>
+  <p class="small">We rank pets by how similar they look (55 percent) and how
+  much they need help (45 percent), so the cutest photo does not always win.
+  The pet who may wait longest gets a fair chance too.</p>
+  </div>
+  </div>
+  <section class="others">
+    <h2>Two more who are waiting</h2>
+    <div class="others-grid">
+    ${rest.map(m=>`<article class="other">
+      <img src="${m.photo}" alt="${esc(m.name)}, a ${m.type} in ${esc(m.state)}" loading="lazy">
+      <div><h3>${esc(m.name)}, ${ageWords(m.ageMonths)}, ${esc(m.state)}</h3>
+      <p class="small">About ${Math.round(m.sim*100)} percent similar in colour to your pet.
+      Waiting risk ${Math.round(m.urgency*100)} out of 100.</p>
+      <p>&ldquo;${quoteDesc(m)}.&rdquo;</p>
+      <button class="btn plain" onclick="choosePet('${m.id}')">Sponsor ${esc(m.name)} instead</button>
+      </div></article>`).join('')}
+    </div>
+  </section>`;
+}
+function suggestedAmount(p){return p.urgency>=0.85?50:p.urgency>=0.7?30:15}
+function choosePet(id){chosen=matches.find(m=>m.id===id)||DATA.pets.find(p=>p.id===id);
+  amount=suggestedAmount(chosen);location.hash='sponsor';render()}
+function feeBreakdown(a){const fee=+(a*0.029+1).toFixed(2);return{fee,net:+(a-fee).toFixed(2)}}
+function stageSplit(net,shelter){
+  const t=trustOf(shelter);
+  const s1pct=t.level==='Trusted'?0.5:0.4;
+  const s1=+(net*s1pct).toFixed(2),rest=+(net-s1).toFixed(2);
+  const s2=+(rest/2).toFixed(2),s3=+(rest-s2).toFixed(2);
+  return {s1,s2,s3,s1pct,t};
+}
+function viewSponsor(){
+  if(!chosen){location.hash='home';return}
+  const p=chosen,{fee,net}=feeBreakdown(amount),st=stageSplit(net,p.shelter);
+  const sug=suggestedAmount(p);
+  $('#app').innerHTML=`
+  <div class="sponsor-top">
+    <figure class="print"><img src="${p.photo}" alt="${esc(p.name)}, a ${p.type} in ${esc(p.state)}">
+      <figcaption>${esc(p.name)}, ${ageWords(p.ageMonths)}, ${esc(p.state)}.
+      &ldquo;${quoteDesc(p)}.&rdquo;</figcaption></figure>
+    <div>
+      <h1>Sponsor ${esc(p.name)}</h1>
+      <p class="lede">Pick an amount. We suggest RM${sug} a month for
+      ${esc(p.name)}, because the waiting risk is ${Math.round(p.urgency*100)}
+      out of 100. Smaller is fine too. Steady matters more than big.</p>
+      <p>${trustWords(p.shelter)} Proof for ${esc(p.name)} is checked within
+      ${st.t.speed.replace('-day evidence review',' days').replace('-hour evidence review',' hours')},
+      and the first part is ${Math.round(st.s1pct*100)} percent of the money held.</p>
+      <div class="amounts" role="group" aria-label="Monthly amount in ringgit">
+      ${[15,30,50,80].map(a=>`<button class="${a===amount?'on':''}"
+        aria-pressed="${a===amount}" onclick="amount=${a};render()">RM${a} a month
+        ${a===sug?'<span class="sug">our suggestion</span>':''}</button>`).join('')}
+      </div>
+    </div>
+  </div>
+  <section class="block" style="margin-top:44px">
+    <h2>Where your RM${amount} goes</h2>
+    <div class="split wide-left">
+    <div class="receipt">
+      <div class="rline"><span>Payment fee<span class="when">our sandbox assumption, shown openly</span></span><b>RM${fee.toFixed(2)}</b></div>
+      <div class="rline"><span>Our fee during this pilot<span class="when">nothing, for now</span></span><b>RM0.00</b></div>
+      <div class="rline total"><span>Held safely for ${esc(p.name)}</span><b>RM${net.toFixed(2)}</b></div>
+      <div class="rline"><span>First part, food and basic care<span class="when">after a receipt and a photo</span></span><b>RM${st.s1.toFixed(2)}</b></div>
+      <div class="rline"><span>Second part, vaccination and neutering<span class="when">after the clinic receipt</span></span><b>RM${st.s2.toFixed(2)}</b></div>
+      <div class="rline"><span>Last part, vet care and adoption preparation<span class="when">after a photo update</span></span><b>RM${st.s3.toFixed(2)}</b></div>
+    </div>
+    <div>
+    <p>If ${esc(p.name)} is adopted before all the money is used, what is still
+    held moves to the next pet who needs it most. You hear about it first, and
+    the move is written in the public record.</p>
+    <p>Each part is released only against proof: a receipt and photo for food,
+    the clinic receipt for vaccination and neutering, a photo update for vet
+    care. If proof never comes, that part never moves.</p>
+    <div class="btnrow">
+      <button class="btn clay" onclick="paySandbox()">Give RM${amount} in the sandbox</button>
+      <a class="btn plain" href="#home">Look at other pets</a>
+    </div>
+    <div class="warn"><b>This is a practice payment.</b> It shows judges exactly
+    how giving would feel, but no real money moves and no card details are asked
+    for. A real launch would use a licensed Malaysian payment service, with the
+    money held in a verified account until proof arrives.</div>
+    </div>
+    </div>
+  </section>`;
+}
+async function createSponsorship(p,amt){
+  const {fee,net}=feeBreakdown(amt),st=stageSplit(net,p.shelter);
+  const ref='SP-'+Date.now().toString(36).toUpperCase();
+  const when=new Date().toISOString().slice(0,10);
+  const existing=store.get();
+  let prev=existing.length?existing[existing.length-1].proof:
+    (SEED_EVENTS.length?SEED_EVENTS[SEED_EVENTS.length-1].proof:'GENESIS');
+  const mk=async(suffix,event,rm)=>{const e={id:ref+'-'+suffix,ref,shelter:p.shelter,
+    pet:p.name,petId:p.id,event,rm,when,prev,amount:amt,fee,net};await seal(e);prev=e.proof;return e};
+  const events=[
+    await mk('01','Sponsorship received into holding account (sandbox)',net),
+    await mk('02','Stage 1 released: food and basic care (receipt and photo verified)',-st.s1),
+    await mk('03',`Stage 2 locked: vaccination and neutering, RM${st.s2.toFixed(2)} held until clinic receipt`,0),
+    await mk('04',`Stage 3 locked: vet care and adoption prep, RM${st.s3.toFixed(2)} held until photo update`,0)];
+  store.set([...existing,...events]);
+  return events;
+}
+async function paySandbox(){await createSponsorship(chosen,amount);location.hash='tracking';render()}
+function latestRef(){const ev=store.get();return ev.length?ev[ev.length-1].ref:null}
+function viewTracking(){
+  const ref=latestRef();
+  if(!ref){$('#app').innerHTML=`<h1>Your sponsorship</h1>
+    <p class="lede">You have not sponsored a pet in this demo yet. It takes
+    less than a minute, and the payment is only practice money.</p>
+    <p><a class="btn" href="#home">Find a pet to sponsor</a></p>`;return}
+  const events=store.get().filter(e=>e.ref===ref);
+  const head=events[0],pet=DATA.pets.find(p=>p.id===head.petId)||{};
+  $('#app').innerHTML=`
+  <h1>You are sponsoring ${esc(head.pet)}.</h1>
+  <p class="lede">You gave RM${head.amount} in the sandbox. After the
+  RM${head.fee.toFixed(2)} payment fee, RM${head.net.toFixed(2)} is held safely
+  for ${esc(head.pet)}. Below is the diary of that money, written as it happens.</p>
+  <div class="tracking-grid">
+  <div>
+  ${pet.photo?`<figure class="print">
+    <img src="${pet.photo}" alt="${esc(head.pet)}" style="aspect-ratio:4/3">
+    <figcaption>${esc(head.pet)} in ${esc(pet.state||'Malaysia')}. ${trustWords(head.shelter)}</figcaption>
+  </figure>`:''}
+  <div class="note"><b>One record book for everyone.</b>
+  This page, the public list of where money went, and the shelter's own report
+  are all read from the same record book, so the numbers cannot quietly disagree.
+  In this demo the record checks are computed in your browser. A real version
+  would also anchor them outside our own system, on a low cost chain, testnet
+  first. The money itself always stays in ringgit.</div>
+  <p><a href="#ledger">See your sponsorship in the public record</a></p>
+  </div>
+  <ol class="diary">
+  ${events.map(e=>{const v=plainEvent(e);return `<li>
+    <span class="stamp ${v.cls}">${v.stamp}</span>
+    <h3>${esc(v.title)}</h3>
+    <p>${esc(v.body)}</p>
+    <p class="small">${e.when}${e.rm!==0?` &middot; RM${Math.abs(e.rm).toFixed(2)}`:''}
+    &middot; record ${esc(e.id)}<br>
+    Record check <span class="hash">${e.proof.slice(0,24)}...</span>
+    <a href="#verify" onclick="window._verifyId='${e.id}'">Check this record yourself</a></p>
+  </li>`}).join('')}
+  </ol>
+  </div>`;
+}
+function viewLedger(){
+  const rows=[...store.get()].reverse().concat([...SEED_EVENTS].reverse());
+  const totalIn=rows.filter(r=>r.rm>0).reduce((s,r)=>s+r.rm,0);
+  const totalOut=-rows.filter(r=>r.rm<0).reduce((s,r)=>s+r.rm,0);
+  $('#app').innerHTML=`
+  <h1>Where the money went</h1>
+  <p class="lede">Anyone can read this list: which shelter, which pet, what
+  happened, and how much. Donor names and personal details are never shown.
+  Rows marked demo example were put here so you can see a full story. Your own
+  sandbox sponsorship appears at the top.</p>
+  <div class="totals">
+    <div><b>RM${totalIn.toFixed(2)}</b><span>received and held safely</span></div>
+    <div><b>RM${totalOut.toFixed(2)}</b><span>released after proof was seen</span></div>
+    <div><b>RM${(totalIn-totalOut).toFixed(2)}</b><span>still waiting for proof</span></div>
+  </div>
+  <div class="tablewrap"><table>
+  <thead><tr><th scope="col">Date</th><th scope="col">Pet</th><th scope="col">What happened</th>
+  <th scope="col" class="num">RM</th><th scope="col">Check</th></tr></thead>
+  <tbody>
+  ${rows.map(r=>{const v=plainEvent(r);return `<tr>
+    <td style="white-space:nowrap">${r.when}</td>
+    <td><b>${esc(r.pet)}</b><br><span class="small">${esc(r.shelter)}${r.seed?' &middot; demo example':''}</span></td>
+    <td>${esc(v.title)}</td>
+    <td class="num">${r.rm>0?'+':''}${r.rm.toFixed(2)}</td>
+    <td><span class="hash">${r.proof.slice(0,12)}...</span><br>
+    <a href="#verify" onclick="window._verifyId='${r.id}'">check it</a></td></tr>`}).join('')}
+  </tbody></table></div>
+  <p class="small" style="margin-top:16px;max-width:46em">Every row is sealed to
+  the row before it, like pages numbered in a ledger book. Change one number in
+  an old row and its seal no longer fits. You can test that yourself on the
+  <a href="#verify">record check page</a>.</p>`;
+}
+let verifyState=null;
+function viewVerify(){
+  const events=allEvents();
+  const sel=events.find(e=>e.id===window._verifyId)||events.find(e=>e.rm<0)||events[0];
+  verifyState={...sel};
+  $('#app').innerHTML=`
+  <h1>Check a record yourself</h1>
+  <p class="lede">This is the part that keeps everyone honest, and you do not
+  have to take our word for it. Pick any record, press the button, and your own
+  browser redoes the maths. Then change the amount by one ringgit and press
+  again. The check will fail, loudly. That is why nobody can quietly rewrite
+  history after your money moves.</p>
+  <div class="field"><label for="v-select">Record to check</label>
+  <select id="v-select" onchange="window._verifyId=this.value;render()">
+  ${events.map(e=>`<option value="${e.id}" ${e.id===sel.id?'selected':''}>${esc(e.pet)} at ${esc(e.shelter)}, RM${e.rm.toFixed(2)}, ${e.when}${e.seed?' (demo example)':''}</option>`).join('')}
+  </select></div>
+  <p class="small" style="max-width:44em">The fields below are the record exactly
+  as stored. The technical name for the seal is a SHA-256 proof hash, computed
+  from these fields plus the seal of the record before it. That chain is what
+  makes silent edits show up.</p>
+  <div class="verify-grid">
+  <div class="field"><label for="v-ref">Sponsorship reference</label>
+    <input id="v-ref" value="${esc(sel.ref)}"></div>
+  <div class="field"><label for="v-shelter">Shelter</label>
+    <input id="v-shelter" value="${esc(sel.shelter)}"></div>
+  <div class="field"><label for="v-pet">Pet</label>
+    <input id="v-pet" value="${esc(sel.pet)}"></div>
+  <div class="field"><label for="v-event">What happened, as stored</label>
+    <input id="v-event" value="${esc(sel.event)}"></div>
+  <div class="field"><label for="v-rm">Amount in ringgit</label>
+    <input id="v-rm" type="number" step="0.01" value="${sel.rm.toFixed(2)}"></div>
+  <div class="field"><label for="v-when">Date</label>
+    <input id="v-when" value="${esc(sel.when)}"></div>
+  </div>
+  <p class="small">Seal of the record before this one<br>
+    <span class="hash">${sel.prev.slice(0,32)}...</span></p>
+  <p class="small">Stored seal for this record<br>
+    <span class="hash">${sel.proof}</span></p>
+  <div class="btnrow">
+    <button class="btn" onclick="runVerify()">Redo the maths and compare</button>
+    <button class="btn plain" onclick="tamperVerify()">Try cheating: add RM1</button>
+  </div>
+  <div id="v-result" aria-live="polite"></div>
+  <p class="small" style="max-width:46em">Honest limits, said plainly: in this
+  demo the seal is computed in your browser from the same fields shown above.
+  A real version would also anchor each seal outside our own database, on a low
+  cost chain, testnet first, so the record exists in two places. No donor
+  personal data ever goes into a seal.</p>`;
+}
+async function computeVerify(rmOverride){
+  const e={...verifyState,ref:$('#v-ref').value,shelter:$('#v-shelter').value,
+    pet:$('#v-pet').value,event:$('#v-event').value,
+    rm:rmOverride!==undefined?rmOverride:parseFloat($('#v-rm').value),
+    when:$('#v-when').value};
+  const computed=await sha256(canonical(e));
+  return {computed,match:computed===verifyState.proof};
+}
+async function runVerify(){
+  const {computed,match}=await computeVerify();
+  $('#v-result').innerHTML=match
+    ?`<div class="verdict ok"><h3>MATCH. This record is exactly as written.</h3>
+      <p>Your browser recomputed the seal and got the same answer:<br>
+      <span class="hash">${computed}</span></p>
+      <p>Now try the cheating button. Add one ringgit and watch it break.</p></div>`
+    :`<div class="verdict bad"><h3>MISMATCH. Something was changed.</h3>
+      <p>Your browser recomputed the seal and got a different answer:<br>
+      <span class="hash">${computed}</span></p>
+      <p>One of the fields above no longer matches the record as stored.
+      That is the point: edits cannot hide.</p></div>`;
+  return match;
+}
+async function tamperVerify(){
+  const rm=parseFloat($('#v-rm').value)+1;$('#v-rm').value=rm.toFixed(2);
+  return runVerify();
+}
+function viewShelter(){
+  const pets=[...DATA.pets].sort((a,b)=>b.urgency-a.urgency).slice(0,6);
+  $('#app').innerHTML=`
+  <h1>For shelters and rescuers</h1>
+  <p class="lede">You do the hard work. This page is about making sure sponsors
+  can see it, and that your pets get found sooner. In the starter data, pets
+  with no photo waited a long time 62 times out of 100. Pets with six or more
+  photos waited a long time only 18 times out of 100.</p>
+  <section class="block ladder" style="margin-top:40px">
+    <h2>Showing proof makes life easier</h2>
+    <p>Every time you show a receipt or photo and money is released, it is
+    written in the public record. That history follows your shelter, in a good
+    way. Shelters with a steady history get their proof checked faster and
+    receive a bigger first part. Sponsors can see your standing before they
+    give, so honest work becomes your best advertisement.</p>
+    <div class="tablewrap"><table>
+    <thead><tr><th scope="col">Standing</th><th scope="col">How you get there</th>
+    <th scope="col">Proof checked within</th><th scope="col">First part</th></tr></thead>
+    <tbody>
+    <tr><td><b>New</b></td><td>We verify who you are and that the bank account is yours or your clinic's</td>
+      <td>7 days</td><td style="white-space:nowrap">40%</td></tr>
+    <tr><td><b>Proven</b></td><td>One release where proof was shown and checked</td>
+      <td>48 hours</td><td style="white-space:nowrap">40%</td></tr>
+    <tr><td><b>Trusted</b></td><td>Two or more releases with proof shown and checked</td>
+      <td>24 hours</td><td style="white-space:nowrap">50%</td></tr>
+    </tbody></table></div>
+  </section>
+  <section class="block" style="margin-top:48px">
+    <h2>Pets who need a sponsor first</h2>
+    <p class="lede">With the listing fixes our data says matter most. Small
+    rescuers come first here, not last, because the ranking follows need.</p>
+    <div class="shelter-grid">
+    ${pets.map(p=>{const t=trustOf(p.shelter);return `<article class="shelter-pet">
+      <img src="${p.photo}" alt="${esc(p.name)}, a ${p.type} in ${esc(p.state)}" loading="lazy">
+      <div><h3>${esc(p.name)}, ${esc(p.state)}</h3>
+      <p class="small">Waiting risk ${Math.round(p.urgency*100)} out of 100.
+      ${trustWords(p.shelter)} ${t.verified} release${t.verified===1?'':'s'} with
+      proof so far.</p>
+      <ul class="reasons">
+        ${p.photoAmt<4?`<li>Add photos. There ${p.photoAmt===1?'is':'are'} ${p.photoAmt} now. Aim for six, with the first one bright and close up.</li>`:'<li>The photo count looks healthy. Keep the first photo bright.</li>'}
+        ${p.descLen<160?`<li>Write a little more (${p.descLen} characters now): temperament, health, and the home that would suit ${esc(p.name)}.</li>`:'<li>The description length looks healthy.</li>'}
+        <li>When sponsor money is waiting, send the receipt or photo to release the next part and build your standing.</li>
+      </ul></div></article>`}).join('')}
+    </div>
+  </section>
+  <div class="note"><b>Before any money is paid out</b> we
+  check the shelter's identity, that the bank account belongs to the shelter or
+  its partner clinic, and the receipt for each part. That protects sponsors, and
+  it protects honest shelters from being doubted.</div>`;
+}
+function render(){
+  const route=(location.hash||'#home').slice(1);
+  document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===route));
+  ({home:viewHome,match:viewMatch,sponsor:viewSponsor,tracking:viewTracking,
+    ledger:viewLedger,verify:viewVerify,shelter:viewShelter}[route]||viewHome)();
+  if(!['start','how','waiting'].includes(route))window.scrollTo(0,0);
+}
+async function selfTest(){
+  const out=[];const t0=performance.now();
+  out.push(`title: ${PRODUCT.name}`);
+  out.push(`pets loaded: ${DATA.pets.length}`);
+  const sample=DATA.pets[10];
+  const blob=await(await fetch(sample.photo)).blob();
+  uploadedSampleId=sample.id;uploadedURL=URL.createObjectURL(blob);
+  const img=new Image();await new Promise(r=>{img.onload=r;img.src=uploadedURL});
+  const tf=performance.now();uploadedFeatures=featuresFromImage(img);
+  out.push(`feature extraction ms: ${(performance.now()-tf).toFixed(1)}`);
+  const {top,ms}=rankMatches(uploadedFeatures,uploadedSampleId);matches=top;chosen=top[0];
+  out.push(`match ms: ${ms.toFixed(1)} top: ${top.map(p=>p.name+' sim='+p.sim.toFixed(3)+' urg='+p.urgency).join(' | ')}`);
+  amount=30;
+  const events=await createSponsorship(chosen,amount);
+  out.push(`sandbox sponsorship: ${events[0].ref} RM${amount} net RM${events[0].net} events ${events.length}`);
+  out.push(`locked stages: ${events.filter(e=>/locked/.test(e.event)).length} of ${events.length-1} stage events`);
+  const good=await sha256(canonical(events[1]));
+  out.push(`proof verify correct hash: ${good===events[1].proof?'MATCH':'FAIL'}`);
+  const tampered=await sha256(canonical({...events[1],rm:events[1].rm+1}));
+  out.push(`proof verify tampered RM+1: ${tampered!==events[1].proof?'MISMATCH (expected)':'FAIL'}`);
+  const chainOk=events.every((e,i)=>i===0||e.prev===events[i-1].proof);
+  out.push(`hash chain intact: ${chainOk}`);
+  out.push(`trust Shelter C: ${trustOf('Shelter C').level} (${trustOf('Shelter C').verified} verified)`);
+  out.push(`trust Shelter A: ${trustOf('Shelter A').level} (${trustOf('Shelter A').verified} verified)`);
+  out.push(`ledger rows from one log: ${allEvents().length}`);
+  out.push(`total e2e ms: ${(performance.now()-t0).toFixed(0)}`);
+  const pass=good===events[1].proof&&tampered!==events[1].proof&&chainOk&&events[0].net===28.13;
+  out.push(pass?'E2E PASS':'E2E FAIL');
+  location.hash='home';
+  await new Promise(r=>setTimeout(r,400));render();
+  const el=$('#test-results');el.style.display='block';el.textContent=out.join('\n');
+  document.title=pass?'E2E PASS':'E2E FAIL';
+}
+(async()=>{
+  document.title=PRODUCT.name;
+  const logo=$('#logo');if(logo)logo.textContent=PRODUCT.short;
+  DATA=await(await fetch('data.json')).json();
+  DATA.pets.forEach(p=>{if(window.PHOTOS&&window.PHOTOS[p.id])p.photo=window.PHOTOS[p.id]});
+  await bootSeed();
+  const q=new URLSearchParams(location.search);
+  if(q.has('demo')&&!store.get().length){
+    matches=rankMatches(DATA.pets[0].features).top;chosen=matches[0];
+    uploadedURL=DATA.pets[0].photo;amount=30;
+    await createSponsorship(chosen,amount);
+  }
+  if(q.has('matchdemo')){
+    const sample=DATA.pets.find(p=>p.name==='Bulan')||DATA.pets.find(p=>p.type==='cat');
+    uploadedURL=sample.photo;uploadedFeatures=sample.features;
+    const r=rankMatches(uploadedFeatures,sample.id);matches=r.top;chosen=r.top[0];window._matchMs=r.ms;amount=suggestedAmount(chosen);
+    if(!location.hash)location.hash='match';
+  }
+  render();
+  if(q.has('test'))selfTest();
+})();
+addEventListener('hashchange',render);
+</script>
+</body>
+</html>
