@@ -110,7 +110,7 @@ th{font-size:15px;font-weight:600}td.num,th.num{text-align:right;white-space:now
   money for a shelter pet is released in parts, and each part needs a photo or a
   receipt first. Proof first, then the money moves.</p>
   <p>Which pets need help most is estimated by a model we trained ourselves on the
-  official starter dataset (grouped validation by rescuer, AUC 0.7586). Photo matching
+  official starter dataset (grouped validation by rescuer, AUC 0.7583). Photo matching
   happens on your own device. In this demo the record checks are computed in your
   browser and payments are simulated, and the demo says so wherever it matters.</p>
   <p class="small">The pets in this demo are sample profiles: invented names
@@ -146,9 +146,9 @@ async function seal(e){e.proof=await sha256(canonical(e));return e}
 function allEvents(){return [...store.get(),...SEED_EVENTS]}
 const SEED_RAW=[
  {id:'EV-SEED-01',ref:'SP-SEED-A',shelter:'Shelter A',pet:'Kopi',event:'Sponsorship received into holding account',rm:47.55,when:'2026-12-10',seed:true},
- {id:'EV-SEED-02',ref:'SP-SEED-A',shelter:'Shelter A',pet:'Kopi',event:'Stage 1 released: food (receipt and photo verified)',rm:-19.02,when:'2026-12-12',seed:true},
+ {id:'EV-SEED-02',ref:'SP-SEED-A',shelter:'Shelter A',pet:'Kopi',event:'Stage 1 released: food (initial dated photo with sponsorship code, shelter confirmation, and receipt verified)',rm:-19.02,when:'2026-12-12',seed:true},
  {id:'EV-SEED-03',ref:'SP-SEED-C',shelter:'Shelter C',pet:'Biscuit',event:'Sponsorship received into holding account',rm:28.13,when:'2026-12-11',seed:true},
- {id:'EV-SEED-04',ref:'SP-SEED-C',shelter:'Shelter C',pet:'Biscuit',event:'Stage 1 released: food (receipt and photo verified)',rm:-11.25,when:'2026-12-13',seed:true},
+ {id:'EV-SEED-04',ref:'SP-SEED-C',shelter:'Shelter C',pet:'Biscuit',event:'Stage 1 released: food (initial dated photo with sponsorship code, shelter confirmation, and receipt verified)',rm:-11.25,when:'2026-12-13',seed:true},
  {id:'EV-SEED-05',ref:'SP-SEED-C',shelter:'Shelter C',pet:'Biscuit',event:'Stage 2 released: neutering (clinic receipt verified)',rm:-8.44,when:'2026-12-15',seed:true},
  {id:'EV-SEED-06',ref:'SP-SEED-F',shelter:'Shelter F',pet:'Pepper',event:'Adopted: remaining locked funds moved to next most urgent pet',rm:0,when:'2026-12-16',seed:true}];
 async function bootSeed(){let prev='GENESIS';SEED_EVENTS=[];
@@ -315,7 +315,7 @@ function viewHome(){
       <h3>Example: RM30 for one pet</h3>
       <div class="rline"><span>Payment fee, shown openly<span class="when">taken at payment, nothing hidden</span></span><b>RM1.87</b></div>
       <div class="rline"><span>Held safely for the pet<span class="when">not handed over all at once</span></span><b>RM28.13</b></div>
-      <div class="rline"><span>First part, food and basic care<span class="when">released after a receipt and photo</span></span><b>RM11.25</b></div>
+      <div class="rline"><span>First part, food and basic care<span class="when">released only after initial dated photo proof with the sponsorship code, shelter confirmation, and a receipt</span></span><b>RM11.25</b></div>
       <div class="rline"><span>Second part, vaccination and neutering<span class="when">released after the clinic receipt</span></span><b>RM8.44</b></div>
       <div class="rline"><span>Last part, vet care and getting ready for adoption<span class="when">released after a photo update</span></span><b>RM8.44</b></div>
       <div class="rline total"><span>If the pet is adopted early</span><b>money moves to the next pet</b></div>
@@ -326,8 +326,17 @@ function viewHome(){
     it most, and you are told first.</p>
     <p>Shelters that show proof reliably get checked faster next time, so good
     shelters are rewarded with speed, not just praise. Holding money in parts
-    also limits harm: the most anyone can take before proof is required is one
-    part, and shelters are verified before payout.</p>
+    also limits harm: no part, including the first, moves before its proof is
+    checked, and shelters and payout bank details are verified before payout.
+    Each stage has a proof deadline. Exact duplicate photo or receipt hashes
+    are rejected. If proof is missed, the shelter closes, or the pet is adopted,
+    locked money follows the sponsor choice recorded at checkout: next urgent
+    pet, another shelter, or refund where the gateway allows it. The hash chain
+    makes quiet edits visible; it does not prove a receipt is genuine, so human
+    review and duplicate checks remain part of the system.</p>
+    <p class="small">Demo boundary: events you create are stored only in this
+    browser with localStorage. Production would use a shared append-only ledger
+    backend, with the chain head anchored outside our own database.</p>
     <p><a href="#verify">Try changing a record and watch the check catch it</a>.
     It takes about twenty seconds, and it is the whole idea in your own hands.</p>
     </div>
@@ -491,7 +500,7 @@ function viewSponsor(){
     <p>If ${esc(p.name)} is adopted before all the money is used, what is still
     held moves to the next pet who needs it most. You hear about it first, and
     the move is written in the public record.</p>
-    <p>Each part is released only against proof: a receipt and photo for food,
+    <p>Each part is released only against proof: initial dated photo proof with the sponsorship code, shelter confirmation, and a receipt for food,
     the clinic receipt for vaccination and neutering, a photo update for vet
     care. If proof never comes, that part never moves.</p>
     <div class="btnrow">
@@ -517,7 +526,7 @@ async function createSponsorship(p,amt){
     pet:p.name,petId:p.id,event,rm,when,prev,amount:amt,fee,net};await seal(e);prev=e.proof;return e};
   const events=[
     await mk('01','Sponsorship received into holding account (sandbox)',net),
-    await mk('02','Stage 1 released: food and basic care (receipt and photo verified)',-st.s1),
+    await mk('02','Stage 1 released: food and basic care (initial dated photo with sponsorship code, shelter confirmation, and receipt verified)',-st.s1),
     await mk('03',`Stage 2 locked: vaccination and neutering, RM${st.s2.toFixed(2)} held until clinic receipt`,0),
     await mk('04',`Stage 3 locked: vet care and adoption prep, RM${st.s3.toFixed(2)} held until photo update`,0)];
   store.set([...existing,...events]);
@@ -698,6 +707,9 @@ function viewShelter(){
     <tr><td><b>Trusted</b></td><td>Two or more releases with proof shown and checked</td>
       <td>24 hours</td><td style="white-space:nowrap">50%</td></tr>
     </tbody></table></div>
+    <p class="small">These thresholds are a small-scale demo example. Production
+    promotion would require more verified releases, on-time proof, cumulative
+    value, and no unresolved disputes before faster review or a larger first part.</p>
   </section>
   <section class="block" style="margin-top:48px">
     <h2>Pets who need a sponsor first</h2>

@@ -5,7 +5,7 @@
 The urgency model was trained by us on the official PetFinder.my AI Fur
 Good starter dataset, downloaded from the competition data page. The
 notebook in `notebooks/` shows the full analysis and reproduces the
-headline numbers: grouped validation by rescuer, AUC 0.7586, top risk
+headline numbers: grouped validation by rescuer, AUC 0.7583, top risk
 decile 65.58% truly long-stay.
 
 ## What is deliberately not in this repository
@@ -38,8 +38,11 @@ shelters would publish their own pets, photos, and words with consent.
 ## Payments and records in the demo
 
 Checkout is a sandbox simulation, labelled on screen. No real money
-moves and no card details are asked for. Record seals are SHA-256
-hashes computed in the browser. In production, money would stay in
+moves and no card details are asked for. Demo events are stored only in
+the visitor browser with localStorage; production would use a shared
+append-only ledger backend. Record seals are SHA-256
+hashes computed in the browser. The hash chain makes quiet edits visible;
+it does not prove a photo or receipt is genuine. In production, money would stay in
 ringgit in a verified holding account, released to the shelter or its
 partner clinic only against recorded proof, with seals anchored
 outside our own database, testnet first. No donor personal data is

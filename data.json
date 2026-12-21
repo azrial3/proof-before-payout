@@ -1,6 +1,6 @@
 {
  "generated": "2026-12-17",
- "source": "Sample demo profiles with invented names and stories. Photos are real animal photos under CC0/CC BY licences, credited in PHOTO-CREDITS.md; they are not the shelter pets named here. Urgency scores from our own phase-2 model (grouped AUC 0.7586). No competition photos, listing text or raw data are included.",
+ "source": "Sample demo profiles with invented names and stories. Photos are real animal photos under CC0/CC BY licences, credited in PHOTO-CREDITS.md; they are not the shelter pets named here. Urgency scores from our own phase-2 model (grouped AUC 0.7583). No competition photos, listing text or raw data are included.",
  "pets": [
   {
    "id": "sample-01",
